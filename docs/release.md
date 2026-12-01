@@ -1,8 +1,6 @@
 # Releasing freedriver
 
-freedriver is released by [release-please](https://github.com/googleapis/release-please) with the `maven` release type. A release is a pull request that kazetsukaimiko approves and merges. Merging it creates the version tag and the GitHub Release, and the tag starts the package publish, which kazetsukaimiko approves in the `packages` environment.
-
-Agents never merge a release pull request. kazetsukaimiko calls each release through the Project Manager.
+freedriver is released by [release-please](https://github.com/googleapis/release-please) with the `maven` release type. The team that owns freedriver decides when to release, and records that decision on #81. Merging the release pull request creates the version tag and the GitHub Release. The tag starts the package publish, which waits in the `packages` environment for kazetsukaimiko's deployment approval.
 
 ## The flow
 
@@ -11,9 +9,9 @@ Agents never merge a release pull request. kazetsukaimiko calls each release thr
 3. The **release-please** job opens or updates one pull request:
    - a **snapshot pull request**, `chore(release): release X.Y.Z-SNAPSHOT`, when the poms on `master` still carry a released version. It sets the next `-SNAPSHOT` on the root pom version and on each child pom's parent version, and nothing else.
    - a **release pull request**, `chore(release): release X.Y.Z`, when `master` has a `feat`, a `fix` or a breaking change since the last release. It sets `X.Y.Z` on those same pom versions, writes `CHANGELOG.md` and updates `.release-please-manifest.json`.
-4. kazetsukaimiko approves and squash-merges the release pull request when he calls the release.
-5. That merge is a push to `master`. The gate passes the merged release pull request, and release-please creates the tag `X.Y.Z` on its merge commit and a GitHub Release whose notes are the changelog for that version.
-6. The tag push starts `.github/workflows/publish-release.yml`. From #70 on, its publish job runs in the `packages` environment and waits there for kazetsukaimiko's deployment approval. After that approval it publishes the release allowlist to GitHub Packages at version `X.Y.Z`. So a release takes two approvals from kazetsukaimiko: the review on the release pull request, and the `packages` deployment after the tag.
+4. The release pull request is ready to merge when the required check **Maven verify** has passed, the pull request has one approving review, and kazetsukaimiko's code-owner review is on the final head commit. The pull request changes `CHANGELOG.md` and `.release-please-manifest.json`, which he owns, and a later push dismisses that review. Any collaborator with write access, agent accounts included, can merge it once those requirements are met. The `master` ruleset allows a merge commit, a squash merge, or a rebase merge.
+5. That merge is a push to `master`. The release gate checks kazetsukaimiko's approval on the final head commit. When the gate passes, release-please creates the tag `X.Y.Z` on the merge commit and a GitHub Release whose notes are the changelog for that version. Nobody creates the tag by hand. A release pull request merged without that approval gets no tag.
+6. The tag push starts `.github/workflows/publish-release.yml`. The publish job runs in the `packages` environment and waits there for kazetsukaimiko's deployment approval. Nothing is published before that approval. After the approval, the job publishes the release allowlist to GitHub Packages at version `X.Y.Z`.
 7. The same push opens the snapshot pull request for the next development version. It needs one approving review and creates no tag, GitHub Release or package.
 
 The first run after this flow lands opens a snapshot pull request for `1.0.1-SNAPSHOT`: tag `1.0.0` was cut by hand while the poms stayed on `1.0.0-SNAPSHOT`, and release-please moves the poms past a released version before it proposes the next one. The first release pull request follows once that snapshot pull request merges.
@@ -43,10 +41,12 @@ The GitHub Release title and the heading of its notes are the released version. 
 
 | Actor | Does |
 | --- | --- |
-| `freedriver-release[bot]`, the release GitHub App | Authors the release and snapshot pull requests, creates the tag and the GitHub Release |
-| kazetsukaimiko | Approves and merges release pull requests, and approves the `packages` deployment that publishes |
+| The owning team | Decides when to release, and records that decision on #81 |
+| `freedriver-release[bot]`, the release GitHub App | Authors the release and snapshot pull requests, and, after the merge, creates the tag and the GitHub Release on the push to `master` |
+| kazetsukaimiko | Gives the code-owner review on the final head commit of a release pull request, and approves the `packages` deployment that publishes |
+| Any collaborator with write access, agent accounts included | Merges the release pull request once Maven verify has passed, it has one approving review, and kazetsukaimiko's code-owner review is on the final head commit |
 | Any reviewer | Approves the snapshot pull request |
-| `publish-release.yml` | Publishes the packages from the tag, after kazetsukaimiko's approval in the `packages` environment (#70) |
+| `publish-release.yml` | Publishes the packages from the tag after the publish job waits in the `packages` environment for kazetsukaimiko's deployment approval. Nothing is published before that approval |
 
 No workflow merges a pull request, and nothing acts as kazetsukaimiko.
 
@@ -118,7 +118,7 @@ After such a merge, the push runs `release-please.yml`, the gate refuses the pul
 
 Recovery is kazetsukaimiko's, in two steps:
 
-1. **Revert the release commit on `master`** with a commit titled `revert(release): …` and a `Refs:` footer. The revert changes `CHANGELOG.md`, which he owns, so an agent opens the revert pull request and he approves and merges it.
+1. **Revert the release commit on `master`** with a commit titled `revert(release): …` and a `Refs:` footer. The revert changes `CHANGELOG.md`, which he owns, so his code-owner review is required on the revert's final head commit. Any collaborator with write access, agent accounts included, can merge that revert once Maven verify has passed and that review is in place.
 2. **Relabel the merged release pull request:** remove `autorelease: pending` and add `autorelease: rejected`. release-please and the gate ignore that label.
 
 The next push to `master` then passes the gate and release-please runs as usual. The revert restored the poms and the manifest, and nothing was published, so the next release pull request proposes the same version again.
