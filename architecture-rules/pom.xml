@@ -16,7 +16,6 @@
              Freedriver-3p-bom manages JUnit 5.10.2; this module pins the 5.13.4 line the gate's
              tests are written against, and leaves that BOM unimported. -->
         <junit.version>5.13.4</junit.version>
-        <archunit.version>1.4.1</archunit.version>
     </properties>
 
     <dependencies>
@@ -29,12 +28,6 @@
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>${junit.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.tngtech.archunit</groupId>
-            <artifactId>archunit</artifactId>
-            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
