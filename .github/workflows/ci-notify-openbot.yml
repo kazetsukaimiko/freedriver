@@ -46,6 +46,8 @@ jobs:
           HTML_URL: ${{ github.event.workflow_run.html_url }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          COMPLETED_AT: ${{ github.event.workflow_run.updated_at }}
+          PULL_REQUESTS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           EVENT_NAME: ${{ github.event.workflow_run.event }}
           ACTOR: ${{ github.event.workflow_run.actor.login }}
