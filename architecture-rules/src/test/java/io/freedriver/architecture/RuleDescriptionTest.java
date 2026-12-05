@@ -6,7 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.Test;
@@ -16,6 +20,13 @@ import org.junit.jupiter.api.Test;
  * orphan a consumer's frozen store fails here.
  */
 class RuleDescriptionTest {
+
+    /**
+     * jMolecules lists the annotations a layer excludes from a set, so their order follows the JDK.
+     * The words stay the pin; the order is not part of it.
+     */
+    private static final Pattern EXCLUDED_ANNOTATIONS = Pattern.compile(
+            "but not \\(meta-\\)annotated with ([^)]+)");
 
     private static final List<String> SAMPLE = List.of(
             "io.freedriver.stereotypes",
@@ -51,6 +62,22 @@ class RuleDescriptionTest {
         }
         String expected = new String(RuleDescriptionTest.class.getResourceAsStream("/rule-descriptions.txt")
                 .readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(expected, descriptions.toString());
+        assertEquals(stable(expected), stable(descriptions.toString()));
+    }
+
+    /** Sorts each "but not (meta-)annotated with" list so Java 23 and Java 27 describe one rule. */
+    private static String stable(String description) {
+        return EXCLUDED_ANNOTATIONS.matcher(description).replaceAll(RuleDescriptionTest::sortExcluded);
+    }
+
+    private static String sortExcluded(MatchResult match) {
+        String list = match.group(1);
+        boolean period = list.endsWith(".");
+        if (period) {
+            list = list.substring(0, list.length() - 1);
+        }
+        String sorted = Arrays.stream(list.split(", ")).map(String::trim).sorted()
+                .collect(Collectors.joining(", "));
+        return "but not (meta-)annotated with " + sorted + (period ? "." : "");
     }
 }
