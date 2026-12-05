@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/kazetsukaimiko/freedriver/compare/2.1.0...2.2.0) (2026-12-05)
+
+
+### Features
+
+* **architecture-rules:** judge modules by package and ship the cases ([#105](https://github.com/kazetsukaimiko/freedriver/issues/105)) ([0883c4c](https://github.com/kazetsukaimiko/freedriver/commit/0883c4cc89ebd6350dff4f58dbab02520cb89587))
+
 ## [2.1.0](https://github.com/kazetsukaimiko/freedriver/compare/2.0.0...2.1.0) (2026-12-04)
 
 
