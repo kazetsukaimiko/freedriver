@@ -48,6 +48,7 @@ PROJECTS = [
     "victron-jpa",
     "inotify-cdi",
     "metrics",
+    "architecture-rules",
 ]
 
 

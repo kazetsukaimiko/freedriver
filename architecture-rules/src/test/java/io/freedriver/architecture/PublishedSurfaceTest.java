@@ -33,9 +33,55 @@ public class PublishedSurfaceTest {
 
         assertHook(ApiQualityTest.class.getDeclaredMethod("utilityPackages"));
         assertHook(RolesTest.class.getDeclaredMethod("utilityPackages"));
-        assertEquals(Set.of("utilityPackages"), declaredMethods(ApiQualityTest.class));
-        assertEquals(Set.of("utilityPackages"), declaredMethods(RolesTest.class));
-        assertEquals(Set.of("exceptionPackage"), declaredMethods(LayeringTest.class));
+        assertEquals(Set.of(
+                "utilityPackages",
+                "onTheRecordedJdk",
+                "service_code_depends_on_the_allowlist",
+                "api_code_is_a_contract",
+                "implementations_are_implementation_code",
+                "implementation_packages_stay_private",
+                "every_class_has_a_package_role",
+                "the_module_holds_one_role"), declaredMethods(ApiQualityTest.class));
+        assertEquals(Set.of(
+                "utilityPackages",
+                "every_class_has_one_role",
+                "the_roles_keep_the_hexagonal_rules",
+                "application_and_adapters_keep_no_state_in_process_memory"), declaredMethods(RolesTest.class));
+        assertEquals(Set.of(
+                "exceptionPackage",
+                "onTheRecordedJdk",
+                "jakarta_ws_rs_stays_at_the_edge",
+                "every_resource_implements_its_api",
+                "contract_annotations_sit_on_the_api",
+                "resource_methods_return_dtos",
+                "security_identity_stays_at_the_edge",
+                "service_unit_tests_avoid_jakarta_ws_rs",
+                "smallrye_rate_limit_is_not_used",
+                "domain_exceptions_live_in_one_package",
+                "mongo_only_from_repositories",
+                "no_foreign_http_redis_or_keycloak_clients",
+                "command"), declaredMethods(LayeringTest.class));
+        assertFactory(ApiQualityRules.class, "all", List.class);
+        assertFactory(ApiQualityRules.class, "serviceDependencies", List.class);
+        assertFactory(ApiQualityRules.class, "apiContracts", List.class);
+        assertFactory(ApiQualityRules.class, "implementationsLiveInImpl", List.class);
+        assertFactory(ApiQualityRules.class, "implementationPackagesStayPrivate", List.class);
+        assertFactory(ApiQualityRules.class, "classesHaveAPackageRole", List.class);
+        assertFactory(ApiQualityRules.class, "modulesHoldOneRole", List.class);
+        assertFactory(LayeringRules.class, "jaxRsStaysAtTheEdge");
+        assertFactory(LayeringRules.class, "resourcesImplementTheirApi");
+        assertFactory(LayeringRules.class, "resourcesCarryNoContractAnnotations");
+        assertFactory(LayeringRules.class, "resourceMethodsReturnDtos");
+        assertFactory(LayeringRules.class, "securityIdentityStaysAtTheEdge");
+        assertFactory(LayeringRules.class, "serviceUnitTestsAvoidJaxRs");
+        assertFactory(LayeringRules.class, "noSmallRyeRateLimit");
+        assertFactory(LayeringRules.class, "mongoOnlyFromRepositories");
+        assertFactory(LayeringRules.class, "noForeignClients");
+        assertTrue(Modifier.isPublic(LayeringRules.class.getMethod("exceptionsLiveIn", String.class).getModifiers()));
+        assertFactory(RoleRules.class, "everyClassHasOneRole");
+        assertFactory(RoleRules.class, "hexagonal");
+        assertFactory(RoleRules.class, "noStateInProcessMemory");
+        assertTrue(Modifier.isPublic(ReactorOutputs.class.getMethod("of", List.class).getModifiers()));
 
         Method exceptionPackage = LayeringTest.class.getDeclaredMethod("exceptionPackage");
         assertTrue(Modifier.isProtected(exceptionPackage.getModifiers()));
@@ -90,6 +136,11 @@ public class PublishedSurfaceTest {
         }
     }
 
+    private static void assertFactory(Class<?> type, String name, Class<?>... parameters) throws Exception {
+        Method method = type.getMethod(name, parameters);
+        assertTrue(Modifier.isPublic(method.getModifiers()), type.getSimpleName() + "." + name);
+    }
+
     private static void assertHook(Method method) {
         assertTrue(Modifier.isProtected(method.getModifiers()));
         assertTrue(Modifier.isAbstract(method.getModifiers()));
@@ -98,6 +149,9 @@ public class PublishedSurfaceTest {
     }
 
     private static Set<String> declaredMethods(Class<?> type) {
-        return Stream.of(type.getDeclaredMethods()).map(Method::getName).collect(Collectors.toSet());
+        return Stream.of(type.getDeclaredMethods())
+                .filter(method -> !Modifier.isPrivate(method.getModifiers()))
+                .map(Method::getName)
+                .collect(Collectors.toSet());
     }
 }
