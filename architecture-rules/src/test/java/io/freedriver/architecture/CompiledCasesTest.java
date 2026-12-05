@@ -144,6 +144,13 @@ class CompiledCasesTest {
     }
 
     @Test
+    void a_sibling_directory_is_relative_to_the_working_directory() {
+        Path cwd = Path.of("").toAbsolutePath().normalize();
+        Path sibling = cwd.getParent().resolve("other/target/classes");
+        assertEquals("../other/target/classes", ApiQualityRules.relativeDirectory(sibling.toString()));
+    }
+
+    @Test
     void a_report_does_not_name_the_working_directory() throws Exception {
         String cwd = Path.of("").toAbsolutePath().normalize().toString();
         List<String> reports = new ArrayList<>();

@@ -359,12 +359,16 @@ public final class ApiQualityRules {
         return "from API module " + relativeDirectory(owner.modulePath());
     }
 
-    /** A directory the violation can print. An absolute checkout path would fail the frozen store on CI. */
-    private static String relativeDirectory(String modulePath) {
+    /**
+     * A directory the violation can print. A sibling module is {@code ../name/target/classes}.
+     * An absolute path stays only when it shares no root with the working directory.
+     */
+    static String relativeDirectory(String modulePath) {
         Path cwd = Path.of("").toAbsolutePath().normalize();
         Path path = Path.of(modulePath);
         Path absolute = path.isAbsolute() ? path.normalize() : cwd.resolve(path).normalize();
-        Path printed = absolute.startsWith(cwd) ? cwd.relativize(absolute) : absolute;
+        boolean sameRoot = absolute.getRoot() != null && absolute.getRoot().equals(cwd.getRoot());
+        Path printed = sameRoot ? cwd.relativize(absolute) : absolute;
         String text = printed.toString().replace('\\', '/');
         return text.isEmpty() ? "." : text;
     }
