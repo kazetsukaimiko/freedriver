@@ -178,6 +178,7 @@ class PublishReleaseScriptTest(unittest.TestCase):
         path: str | None = None,
     ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
+        env["GITHUB_REPOSITORY"] = "lonewatt/freedriver"
         if dry_run:
             env["DRY_RUN"] = "1"
         else:
@@ -213,6 +214,10 @@ class PublishReleaseScriptTest(unittest.TestCase):
             self.assertIn("-DskipTests", tokens)
             self.assertIn("-DdeployAtEnd=true", tokens)
             self.assertIn("deploy", tokens)
+            self.assertIn(
+                "-DaltDeploymentRepository=github::default::https://maven.pkg.github.com/lonewatt/freedriver",
+                tokens,
+            )
             self.assertEqual(log.read_text(encoding="utf-8"), "")
 
     def test_package_skips_the_tag_gate_and_does_not_deploy(self) -> None:

@@ -37,8 +37,14 @@ if [[ $# -ne 1 ]]; then
   exit 1
 fi
 
+# Publish to the registry of the repository the job runs in, so a tag stays publishable
+# when the repository changes owner. distributionManagement in pom.xml is not used here.
+repository=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY names the package registry}
+# maven-deploy-plugin 2.8.2 wants id::layout::url.
+target="github::default::https://maven.pkg.github.com/${repository}"
+
 if [[ "${DRY_RUN:-}" == "1" ]]; then
-  echo "mvn --batch-mode --no-transfer-progress deploy -pl ${PROJECTS} -am -DskipTests -DdeployAtEnd=true"
+  echo "mvn --batch-mode --no-transfer-progress deploy -pl ${PROJECTS} -am -DskipTests -DdeployAtEnd=true -DaltDeploymentRepository=${target}"
   exit 0
 fi
 
@@ -52,4 +58,5 @@ mvn --batch-mode --no-transfer-progress \
   -pl "${PROJECTS}" \
   -am \
   -DskipTests \
-  -DdeployAtEnd=true
+  -DdeployAtEnd=true \
+  "-DaltDeploymentRepository=${target}"
