@@ -800,15 +800,17 @@ public final class ApiQualityRules {
         if (owned.kind() == ModuleOwnership.Kind.UNRESOLVED) {
             return "is unresolved";
         }
-        if (owned.kind() == ModuleOwnership.Kind.THIRD_PARTY) {
-            return "is a third-party library";
-        }
+        // The package names the role for a jar as well as for a directory. The jar matters only
+        // when the dependency is not accepted by that role: it is then another module.
         if (owned.is(ModuleOwnership.Role.API)) {
             return null;
         }
         boolean service = subject == ModuleOwnership.Role.SERVICE;
         if (service && owned.is(ModuleOwnership.Role.UTILITY)) {
             return null;
+        }
+        if (owned.kind() == ModuleOwnership.Kind.THIRD_PARTY && owned.effectiveRole() == null) {
+            return "is a third-party library";
         }
         if (!owned.sameModule(self)) {
             return "is " + owned.detail();

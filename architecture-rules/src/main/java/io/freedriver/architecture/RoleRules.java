@@ -57,7 +57,7 @@ public final class RoleRules {
      */
     static final Set<String> PACKAGE_WIDE = Set.of(PRIMARY_PORT, SECONDARY_PORT);
 
-    public static final String PROCESS_LOCAL = "io.freedriver.stereotypes.ProcessLocal";
+    static final String PROCESS_LOCAL = "io.freedriver.stereotypes.ProcessLocal";
     static final String IF_BUILD_PROFILE = "io.quarkus.arc.profile.IfBuildProfile";
 
     /** A configuration interface: the only class the unqualified {@code @Port} is for. Matched by name. */
@@ -135,7 +135,7 @@ public final class RoleRules {
     }
 
     /** Rule 4: the classes of the prod jar, without the fakes a dev or test build profile adds. */
-    public static JavaClasses prodClasses(JavaClasses classes) {
+    static JavaClasses prodClasses(JavaClasses classes) {
         return classes.that(DescribedPredicate.describe("are in the prod build", c -> !devOrTestOnly(c)));
     }
 

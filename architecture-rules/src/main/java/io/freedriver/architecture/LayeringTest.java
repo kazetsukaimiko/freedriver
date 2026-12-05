@@ -24,6 +24,9 @@ import org.junit.jupiter.api.Test;
  */
 public abstract class LayeringTest extends ApiQualityTest {
 
+    protected LayeringTest() {
+    }
+
     /** The Java feature version the stores under {@code archunit-store} are recorded on. */
     public static final int RECORDED_JAVA = 23;
 

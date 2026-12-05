@@ -2,12 +2,10 @@ package io.freedriver.architecture;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.tngtech.archunit.ArchConfiguration;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
@@ -21,7 +19,7 @@ import org.junit.jupiter.api.Assumptions;
  * skipped, and under CI it fails. The failure names {@code ArchitectureTest}, the test the
  * re-record command runs.
  */
-public final class ApiQuality {
+final class ApiQuality {
 
     private static final Map<Path, JavaClasses> IMPORTED = new ConcurrentHashMap<>();
     private static final Set<String> STORE_FAILURES =
@@ -31,7 +29,7 @@ public final class ApiQuality {
     }
 
     /** Skips the gate off Java 23, and fails the build when CI is on another JDK. */
-    public static void recordedJdk() {
+    static void recordedJdk() {
         int feature = Runtime.version().feature();
         if (System.getenv("CI") != null && feature != LayeringTest.RECORDED_JAVA) {
             Assertions.fail("CI runs Java " + feature + ", and ArchitectureTest's frozen violations are recorded on Java "
@@ -44,61 +42,15 @@ public final class ApiQuality {
                         + LayeringTest.RECORDED_JAVA + " from the repository root: " + LayeringTest.command(false));
     }
 
-    public static void check(ArchRule rule, JavaClasses classes) {
-        check(rule, classes, null);
+    static void check(ArchRule rule, JavaClasses classes) {
+        freeze(rule, classes);
     }
 
-    /**
-     * Freezes {@code rule} in {@code store} when that directory is the judged module's store and this
-     * test runs from a module downstream of it. A null store uses the running module's
-     * {@code archunit.properties}.
-     */
-    public static void check(ArchRule rule, JavaClasses classes, Path store) {
-        String creation = ArchConfiguration.get()
-                .getPropertyOrDefault("freeze.store.default.allowStoreCreation", "false");
-        String update = ArchConfiguration.get()
-                .getPropertyOrDefault("freeze.store.default.allowStoreUpdate", "false");
-        if (store == null) {
-            freeze(rule, classes);
-            return;
-        }
-        ArchConfiguration.withThreadLocalScope(config -> {
-            config.setProperty("freeze.store.default.path", store.toAbsolutePath().toString());
-            config.setProperty("freeze.store.default.allowStoreCreation", creation);
-            config.setProperty("freeze.store.default.allowStoreUpdate", update);
-            freeze(rule, classes);
-        });
-    }
-
-    /**
-     * Rules 1 to 4 and the two role rules for a module judged from a downstream module's test.
-     *
-     * @param classes the judged module's {@code target/classes}, relative to the running module
-     * @param store the judged module's own {@code src/test/resources/archunit-store}
-     * @param utilityPackages the consuming repository's utility prefixes, in description order
-     */
-    public static void checkModule(Path classes, Path store, List<String> utilityPackages) {
-        JavaClasses imported = importClasses(classes);
-        for (ArchRule rule : ApiQualityRules.all(utilityPackages)) {
-            check(rule, imported, store);
-        }
-    }
-
-    /**
-     * The split-package rule over the reactor's main outputs, frozen in the running module's store.
-     *
-     * @param outputs each module's {@code target/classes}, relative to the running module
-     */
-    public static void checkSplitPackages(List<Path> outputs) {
-        ReactorOutputs reactor = ReactorOutputs.of(outputs);
-        check(reactor.packagesComeFromOneModule(), reactor.classes());
-    }
-
-    public static JavaClasses main() {
+    static JavaClasses main() {
         return importClasses(Path.of("target", "classes"));
     }
 
-    public static JavaClasses importClasses(Path classesDir) {
+    private static JavaClasses importClasses(Path classesDir) {
         Path absolute = classesDir.toAbsolutePath().normalize();
         if (!Files.isDirectory(absolute)) {
             throw new IllegalStateException(absolute + " is missing; build that module first");

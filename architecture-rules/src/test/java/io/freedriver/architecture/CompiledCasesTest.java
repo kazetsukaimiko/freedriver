@@ -1,9 +1,11 @@
 package io.freedriver.architecture;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,26 @@ class CompiledCasesTest {
         assertTrue(report.contains("io.freedriver.sample.service.UsesLibrary depends on "
                 + "com.tngtech.archunit.lang.ArchRule is a third-party library"), report);
         assertAbsent(report, "io.freedriver.sample.service.OwnService depends");
+    }
+
+    @Test
+    void a_jar_keeps_the_package_role_of_an_api_class_and_a_utility_class() {
+        Path apiJar = fixtureJar("api");
+        Path utilityJar = fixtureJar("utility");
+        JavaClasses classes = new ClassFileImporter().importLocations(List.of(
+                Location.of(output("service")),
+                jarLocation(apiJar),
+                jarLocation(utilityJar),
+                Location.of(output("remote"))));
+        String dependencies = text(ApiQualityRules.serviceDependencies(PREFIXES).evaluate(classes));
+        assertAbsent(dependencies, "io.freedriver.sample.api.RemoteApi");
+        assertAbsent(dependencies, "io.freedriver.stereotypes.Marker");
+        assertTrue(dependencies.contains("io.freedriver.sample.service.UsesRemoteService depends on "
+                + "io.freedriver.other.service.RemoteService is " + output("remote")), dependencies);
+
+        String implementations = text(ApiQualityRules.implementationsLiveInImpl(PREFIXES).evaluate(classes));
+        assertTrue(implementations.contains("io.freedriver.sample.service.ServiceImplements implements "
+                + "io.freedriver.sample.api.LocalApi from API module " + apiJar), implementations);
     }
 
     @Test
@@ -144,7 +166,14 @@ class CompiledCasesTest {
         assertFalse(hexagonal.contains("Core"), hexagonal);
         String leak = text(RoleRules.hexagonal().evaluate(importedPackage("roles",
                 "io/freedriver/fixture/roles/leak", "io/freedriver/fixture/roles/adapter")));
-        assertTrue(leak.contains("Leak") || leak.contains("Edge"), leak);
+        assertEquals("""
+                Constructor <io.freedriver.fixture.roles.leak.Leak.<init>(io.freedriver.fixture.roles.adapter.Edge)> has parameter of type <io.freedriver.fixture.roles.adapter.Edge> in (Leak.java:0)
+                Constructor <io.freedriver.fixture.roles.leak.Leak.<init>(io.freedriver.fixture.roles.adapter.Edge)> has parameter of type <io.freedriver.fixture.roles.adapter.Edge> in (Leak.java:0)
+                Field <io.freedriver.fixture.roles.leak.Leak.edge> has type <io.freedriver.fixture.roles.adapter.Edge> in (Leak.java:0)
+                Field <io.freedriver.fixture.roles.leak.Leak.edge> has type <io.freedriver.fixture.roles.adapter.Edge> in (Leak.java:0)
+                Method <io.freedriver.fixture.roles.leak.Leak.name()> calls method <io.freedriver.fixture.roles.adapter.Edge.name()> in (Leak.java:13)
+                Method <io.freedriver.fixture.roles.leak.Leak.name()> calls method <io.freedriver.fixture.roles.adapter.Edge.name()> in (Leak.java:13)""",
+                leak);
     }
 
     private static void assertRule(ArchRule rule, JavaClasses classes, String violating, String allowed) {
@@ -183,5 +212,14 @@ class CompiledCasesTest {
 
     private static Path output(String name) {
         return Path.of("target", "fixture-" + name, "target", "classes").toAbsolutePath().normalize();
+    }
+
+    private static Path fixtureJar(String name) {
+        return Path.of("target", "fixture-" + name + ".jar").toAbsolutePath().normalize();
+    }
+
+    /** A jar location, so the class file's URI has the {@code jar} scheme. */
+    private static Location jarLocation(Path jar) {
+        return Location.of(URI.create("jar:" + jar.toUri() + "!/"));
     }
 }

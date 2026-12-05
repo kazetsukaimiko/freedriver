@@ -27,7 +27,7 @@ public final class LayeringRules {
     static final String RATE_LIMIT = "io.smallrye.faulttolerance.api.RateLimit";
     static final String RESPONSE = "jakarta.ws.rs.core.Response";
     /** The marker that lets a resource method return {@code Response} (a redirect, a stream). */
-    public static final String RETURNS_RESPONSE = "ReturnsResponse";
+    static final String RETURNS_RESPONSE = "ReturnsResponse";
 
     private LayeringRules() {
     }

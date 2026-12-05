@@ -9,14 +9,15 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.tngtech.archunit.core.domain.JavaClass;
 
 /**
- * Which output a class was compiled in, and the role that class's package names. The module is the
- * {@code target/classes} directory that holds the class file. A jar is third-party. A class with no
- * resolvable location stays unresolved.
+ * Which output a class was compiled in, and the role that class's package names. The role comes
+ * from the package for a directory and for a jar. The location answers only whether the class is
+ * in the module under test: {@code target/classes} of that module. A jar is another module. A
+ * class with no resolvable location stays unresolved.
  *
- * <p>The role comes from the package: {@code io.freedriver.<project>[.<area>]} followed by
- * {@code api}, {@code impl.<name>} or {@code service}, and every package below that segment. A
- * package that matches a utility prefix the consumer supplied is utility code. A package that names
- * neither has no role.
+ * <p>The role is {@code io.freedriver.<project>[.<area>]} followed by {@code api},
+ * {@code impl.<name>} or {@code service}, and every package below that segment. A package that
+ * matches a utility prefix the consumer supplied is utility code. A package that names neither,
+ * in a jar, is a third-party library.
  */
 final class ModuleOwnership {
 
@@ -39,19 +40,20 @@ final class ModuleOwnership {
             return new Owned(Kind.OURS, modulePath, modulePath, Optional.empty(), null);
         }
 
-        static Owned thirdParty(String detail) {
-            return new Owned(Kind.THIRD_PARTY, "", detail, Optional.empty(), null);
+        /** A jar. {@code path} is that jar, used when a violation names the module. */
+        static Owned thirdParty(String path) {
+            return new Owned(Kind.THIRD_PARTY, path, path, Optional.empty(), null);
         }
 
         static Owned unresolved(String detail) {
             return new Owned(Kind.UNRESOLVED, "", detail, Optional.empty(), null);
         }
 
-        /** This output's owner for a class in {@code pkg}. */
+        /**
+         * This location's owner for a class in {@code pkg}. The package decides the role. The
+         * location, already on this owner, decides the module.
+         */
         Owned inPackage(String pkg, List<String> utilityPackages) {
-            if (kind != Kind.OURS) {
-                return this;
-            }
             Optional<Role> named = ModuleOwnership.packageRole(pkg);
             if (named.isPresent()) {
                 return new Owned(kind, modulePath, detail, named, named.get());
@@ -59,7 +61,7 @@ final class ModuleOwnership {
             if (matchesUtility(pkg, utilityPackages)) {
                 return new Owned(kind, modulePath, detail, Optional.empty(), Role.UTILITY);
             }
-            return new Owned(kind, modulePath, detail, Optional.empty(), null);
+            return this;
         }
 
         boolean ours() {
@@ -67,7 +69,7 @@ final class ModuleOwnership {
         }
 
         boolean is(Role role) {
-            return kind == Kind.OURS && effectiveRole == role;
+            return effectiveRole == role;
         }
 
         boolean sameModule(Owned other) {
@@ -113,7 +115,7 @@ final class ModuleOwnership {
             String ssp = uri.getSchemeSpecificPart();
             int bang = ssp.indexOf('!');
             String filePart = bang < 0 ? ssp : ssp.substring(0, bang);
-            return Owned.thirdParty(Path.of(URI.create(filePart)).getFileName().toString());
+            return Owned.thirdParty(Path.of(URI.create(filePart)).toAbsolutePath().normalize().toString());
         }
         if ("file".equals(uri.getScheme())) {
             return classifyFile(Path.of(uri));

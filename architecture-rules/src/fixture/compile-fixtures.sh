@@ -36,5 +36,10 @@ compile roles
 compile splita
 compile splitb
 compile impl "$dest/fixture-api/target/classes"
-compile service "$dest/fixture-api/target/classes" "$dest/fixture-remote/target/classes"
+compile service "$dest/fixture-api/target/classes" "$dest/fixture-remote/target/classes" \
+    "$dest/fixture-utility/target/classes"
 compile apiedge "$dest/fixture-impl/target/classes"
+
+# The jar cases judge these classes from a jar, not from their target/classes directory.
+jar --create --file "$dest/fixture-api.jar" -C "$dest/fixture-api/target/classes" .
+jar --create --file "$dest/fixture-utility.jar" -C "$dest/fixture-utility/target/classes" .

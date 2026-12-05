@@ -16,6 +16,9 @@ import org.junit.jupiter.api.Test;
  */
 public abstract class RolesTest {
 
+    protected RolesTest() {
+    }
+
     /**
      * Package prefixes of this repository's utility packages, in the order rule descriptions print
      * them. A prefix matches that package and every package under it. The same prefixes

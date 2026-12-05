@@ -73,7 +73,7 @@ public final class ReactorOutputs {
     }
 
     /** Every output's classes together, the subjects of {@link #packagesComeFromOneModule()}. */
-    public JavaClasses classes() {
+    JavaClasses classes() {
         return new ClassFileImporter().importLocations(locations);
     }
 
