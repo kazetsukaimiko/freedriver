@@ -261,7 +261,7 @@ public final class ApiQualityRules {
                                 }
                                 events.add(SimpleConditionEvent.violated(type, type.getName()
                                         + " contains an anonymous implementation of " + iface.getName()
-                                        + " from API module " + owner.modulePath()));
+                                        + " " + fromApi(owner, iface)));
                             }
                             return;
                         }
@@ -274,7 +274,7 @@ public final class ApiQualityRules {
                                 continue;
                             }
                             events.add(SimpleConditionEvent.violated(type, type.getName()
-                                    + " implements " + iface.getName() + " from API module " + owner.modulePath()));
+                                    + " implements " + iface.getName() + " " + fromApi(owner, iface)));
                         }
                     }
                 })
@@ -336,7 +336,7 @@ public final class ApiQualityRules {
                             return;
                         }
                         events.add(SimpleConditionEvent.violated(type, type.getName() + " is "
-                                + named(self.effectiveRole()) + " code in module " + self.modulePath()
+                                + named(self.effectiveRole()) + " code in module " + relativeDirectory(self.modulePath())
                                 + ", where most classes are " + named(module) + " code"));
                     }
                 })
@@ -346,6 +346,27 @@ public final class ApiQualityRules {
 
     private static String module(ModuleOwnership.Owned owned) {
         return owned.modulePath();
+    }
+
+    /**
+     * Rule 3. A directory is named relative to the working directory. A jar names its API package
+     * and no file, so the line does not change when the jar's version or checkout does.
+     */
+    private static String fromApi(ModuleOwnership.Owned owner, JavaClass apiType) {
+        if (owner.kind() == ModuleOwnership.Kind.THIRD_PARTY) {
+            return "from API package " + apiType.getPackageName();
+        }
+        return "from API module " + relativeDirectory(owner.modulePath());
+    }
+
+    /** A directory the violation can print. An absolute checkout path would fail the frozen store on CI. */
+    private static String relativeDirectory(String modulePath) {
+        Path cwd = Path.of("").toAbsolutePath().normalize();
+        Path path = Path.of(modulePath);
+        Path absolute = path.isAbsolute() ? path.normalize() : cwd.resolve(path).normalize();
+        Path printed = absolute.startsWith(cwd) ? cwd.relativize(absolute) : absolute;
+        String text = printed.toString().replace('\\', '/');
+        return text.isEmpty() ? "." : text;
     }
 
     private static String named(ModuleOwnership.Role role) {
@@ -813,7 +834,10 @@ public final class ApiQualityRules {
             return "is a third-party library";
         }
         if (!owned.sameModule(self)) {
-            return "is " + owned.detail();
+            if (owned.kind() == ModuleOwnership.Kind.THIRD_PARTY) {
+                return "is " + named(owned.effectiveRole()) + " code in another module";
+            }
+            return "is " + relativeDirectory(owned.modulePath());
         }
         if (service && owned.is(ModuleOwnership.Role.SERVICE)) {
             return null;

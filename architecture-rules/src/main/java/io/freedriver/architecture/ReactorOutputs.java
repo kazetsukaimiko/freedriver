@@ -24,8 +24,8 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 
 /**
  * The main outputs the caller passes, read one output at a time. Each output is a directory or a
- * jar, and the module's name is that path, so a package or a class name that two outputs both hold
- * stays visible.
+ * jar, and a violation names that path as the caller passed it, with {@code /} separators, so a
+ * package or a class name that two outputs both hold stays visible.
  */
 public final class ReactorOutputs {
 
@@ -55,10 +55,11 @@ public final class ReactorOutputs {
         for (Path output : outputs) {
             Path absolute = output.toAbsolutePath().normalize();
             if (!Files.exists(absolute)) {
-                throw new IllegalArgumentException(absolute + " is missing; build that module first");
+                throw new IllegalArgumentException(slash(output.normalize()) + " is missing; build that module first");
             }
             boolean jar = Files.isRegularFile(absolute);
-            String module = absolute.toString();
+            // The violation names the path the caller passed. An absolute path would freeze a checkout.
+            String module = slash(output.normalize());
             Location location = jar ? Location.of(URI.create("jar:" + absolute.toUri() + "!/")) : Location.of(absolute);
             locations.add(location);
             for (JavaClass type : new ClassFileImporter().importLocations(List.of(location))) {
@@ -102,6 +103,11 @@ public final class ReactorOutputs {
                 })
                 .because(BECAUSE)
                 .allowEmptyShould(true);
+    }
+
+    /** The caller's path, with {@code /} separators, and {@code .} and {@code ..} removed. */
+    private static String slash(Path path) {
+        return path.toString().replace('\\', '/');
     }
 
     private static boolean main(JavaClass type) {
