@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/kazetsukaimiko/freedriver/compare/2.0.0...2.1.0) (2026-12-04)
+
+
+### Features
+
+* **architecture-rules:** add the package-prefix hook ([#98](https://github.com/kazetsukaimiko/freedriver/issues/98)) ([dd8615f](https://github.com/kazetsukaimiko/freedriver/commit/dd8615ffe4aed978533a5c84ff404871a94b5215))
+
+
+### Bug Fixes
+
+* **ee:** require a Nitrite credentials file and a classpath JDBC driver ([#55](https://github.com/kazetsukaimiko/freedriver/issues/55)) ([28b603f](https://github.com/kazetsukaimiko/freedriver/commit/28b603f30f886c7c200c24958119e2203c6eddc6))
+
 ## [2.0.0](https://github.com/kazetsukaimiko/freedriver/compare/1.0.0...2.0.0) (2026-11-27)
 
 
